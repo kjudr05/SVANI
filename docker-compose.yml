@@ -1,0 +1,144 @@
+version: "3.9"
+
+# ═══════════════════════════════════════════════════════════════════
+# SVANI — Full Stack Docker Compose
+# Services: backend · dashboard · frontend · redis · ollama
+# ═══════════════════════════════════════════════════════════════════
+
+services:
+
+  # ── Ollama (local LLM — free, no API key) ──────────────────────
+  ollama:
+    image: ollama/ollama:latest
+    container_name: svani-ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    environment:
+      - OLLAMA_KEEP_ALIVE=24h
+    # GPU support (uncomment if you have NVIDIA GPU):
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # ── Model puller (runs once, pulls llama3.2) ────────────────────
+  ollama-setup:
+    image: ollama/ollama:latest
+    container_name: svani-ollama-setup
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+    entrypoint: >
+      sh -c "
+        echo 'Pulling llama3.2 model...' &&
+        ollama pull llama3.2 &&
+        echo 'Model ready!'
+      "
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: "no"
+
+  # ── Redis (session store) ───────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: svani-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # ── SVANI Backend (FastAPI) ─────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: svani-backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - OLLAMA_MODEL=llama3.2
+      - WHISPER_MODEL=base
+      - WHISPER_DEVICE=cpu
+      - TTS_ENGINE=gtts
+      - DATABASE_URL=sqlite+aiosqlite:///./svani.db
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - CORS_ORIGINS=http://localhost:3000,http://localhost:3001,http://frontend,http://dashboard
+      - USE_MOCK_LLM=false
+      - USE_MOCK_ASR=false
+      - USE_MOCK_IOT=true
+      - ENABLE_ACOUSTIC_ENGINE=true
+      - ENABLE_BHASHA_DAAN=true
+      - ENABLE_DIGITAL_TWIN=true
+      - DISTRESS_THRESHOLD=0.65
+      - AI_CONFIDENCE_THRESHOLD=0.72
+    volumes:
+      - whisper_cache:/root/.cache/whisper
+      - ./backend:/app
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health/"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # ── SVANI Agent Dashboard (React) ───────────────────────────────
+  dashboard:
+    build:
+      context: ./dashboard
+      dockerfile: Dockerfile
+    container_name: svani-dashboard
+    restart: unless-stopped
+    ports:
+      - "3001:80"
+    depends_on:
+      - backend
+    environment:
+      - VITE_WS_URL=ws://localhost:8000
+      - VITE_API_URL=http://localhost:8000
+
+  # ── SVANI Citizen Portal (React) ────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: svani-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    environment:
+      - VITE_WS_URL=ws://localhost:8000
+      - VITE_API_URL=http://localhost:8000
+
+volumes:
+  ollama_data:
+  redis_data:
+  whisper_cache:

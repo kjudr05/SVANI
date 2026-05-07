@@ -1,0 +1,86 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-bg: #0a0f1e;
+  --color-surface: #0f1729;
+  --color-surface-2: #162040;
+  --color-border: #1e3058;
+  --color-accent: #f97316;
+  --color-accent-2: #06b6d4;
+  --color-success: #22c55e;
+  --color-warning: #eab308;
+  --color-danger: #ef4444;
+  --color-panic: #dc2626;
+  --color-text: #e2e8f0;
+  --color-muted: #64748b;
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-body: 'Space Grotesk', sans-serif;
+  --font-kannada: 'Noto Sans Kannada', sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Panic animation */
+@keyframes panic-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7); }
+  50% { box-shadow: 0 0 0 12px rgba(220, 38, 38, 0); }
+}
+
+.panic-glow {
+  animation: panic-pulse 1s ease-in-out infinite;
+}
+
+/* Sentiment bars */
+@keyframes bar-fill {
+  from { width: 0; }
+}
+
+.bar-fill { animation: bar-fill 0.5s ease-out; }
+
+/* Live indicator */
+@keyframes live-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+.live-dot { animation: live-blink 1.2s ease-in-out infinite; }
+
+/* Distress wave */
+@keyframes wave {
+  0% { transform: scaleY(0.3); }
+  50% { transform: scaleY(1); }
+  100% { transform: scaleY(0.3); }
+}
+
+.wave-bar { animation: wave 0.8s ease-in-out infinite; }
+.wave-bar:nth-child(2) { animation-delay: 0.1s; }
+.wave-bar:nth-child(3) { animation-delay: 0.2s; }
+.wave-bar:nth-child(4) { animation-delay: 0.3s; }
+.wave-bar:nth-child(5) { animation-delay: 0.4s; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--color-bg); }
+::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 2px; }
+
+/* Kannada text */
+.kannada { font-family: var(--font-kannada); }
+.mono { font-family: var(--font-mono); }
+
+/* Card hover */
+.card-hover {
+  transition: border-color 0.2s, transform 0.2s;
+}
+.card-hover:hover {
+  border-color: var(--color-accent-2);
+  transform: translateY(-1px);
+}

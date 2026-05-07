@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.env
+*.db
+*.sqlite3
+venv/
+.venv/
+dist/
+build/
+*.egg-info/
+
+# Node
+node_modules/
+dist/
+.DS_Store
+
+# ML models (large — downloaded on first run)
+*.pt
+*.bin
+*.ckpt
+models/
+/root/.cache/
+
+# Logs
+*.log
